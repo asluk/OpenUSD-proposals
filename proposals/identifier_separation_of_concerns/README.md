@@ -149,11 +149,16 @@ its own terms.
 | | **USD namespace identifier** | **Source / external identifier** |
 |---|---|---|
 | **Purpose** | Address a prim in the composed stage | Identify an asset, component, or entity in an external system |
-| **Uniqueness** | Unique per prim instance in the stage | <ul><li>Unique per source entity, not per prim instance.</li><li>May be shared across instances (e.g., multiple placements of the same part).</li><li>Must remain stable through state transitions, re-parenting, and assembly changes.</li></ul> |
+| **Uniqueness** | Unique per prim instance in the stage | <ul><li>Unique per source entity, not per prim instance.</li><li>May be shared across instances (e.g., multiple placements of the same part).</li><li>Stays with the entity it identifies. After a component replacement, the installation position can keep its ID while the new unit carries its own.</li></ul> |
 | **Governed by** | USD prim name grammar (XID rules) | External system conventions (may include characters invalid in USD namespace identifiers) |
 | **Used for** | Composition, hierarchy traversal, overrides | Asset tracking, classification, BOM generation, regulatory compliance, cross-system linking |
 | **Persistence** | Tied to the prim's position in the namespace | Tied to the source entity; should survive namespace edits |
 | **Multiplicity** | Exactly one per composed prim | Potentially many -- one per external system the entity participates in |
+
+Suppose layout publishes a new version of a prop at the same path in a shot.
+Lighting opens the shot and needs to check whether that version was approved.
+The path still locates the prop. Which published version should the lighting
+tool look up in the studio's asset tracker?
 
 Today, there is no standardized place in USD to express the right-hand column.
 Users work around this through ad-hoc conventions: encoding external
@@ -174,7 +179,10 @@ Without a clear separation of concerns:
    convention for storing external identifiers, making cross-tool
    interoperability difficult. A Revit-to-USD pipeline and a
    Teamcenter-to-USD pipeline may store their source identifiers in
-   incompatible ways.
+   incompatible ways. Pipelines moving IDs out of `displayName` face that
+   choice today. Public [Composable Bindings samples](https://github.com/NVIDIA-Omniverse/omniverse-labs/tree/main/samples/composable-bindings-reference-sample)
+   already offer conventions to copy. If exporters settle on different ones,
+   each receiving tool has to learn how each exporter records identity.
 
 3. **Conflation of concerns.** When prim names are forced to double as
    external identifiers, the USD namespace becomes polluted with naming
@@ -504,6 +512,16 @@ The [Composable Bindings](https://aka.ms/ComposableBindings) whitepaper
 digital engineering loop: standardized source identifiers on prims would
 replace today's brittle, ad-hoc integration code with declarative
 telemetry-to-scene mappings.
+
+In Michael Wagner's [two-pump sample](https://github.com/perfectproducts/two-pump-bindings),
+service replaces the pump installed at position `P-101`. The building's
+monitoring system continues to report readings for that position. A service
+engineer also needs the manufacturer's record for the unit now installed there.
+Its *digital product passport* follows the unit's serial identity. In the
+[passport walkthrough](https://perfectproducts.github.io/openusd_studierstube/examples/two_pump_bindings/13-passport/),
+the replacement has no passport available. The lookup reports it as unresolved
+while the live readings continue. Reusing the removed unit's passport would
+give the engineer a plausible record for the wrong pump.
 
 ### Media and Entertainment (M&E)
 
@@ -1015,7 +1033,16 @@ within the USD ecosystem:
    stratified domain sub-dictionaries (Approach A) vs. applied schemas
    with typed properties (Approach B) -- or determine whether a hybrid or
    alternative mechanism is warranted. Define concrete guidelines and a
-   baseline example in the OpenUSD codebase.
+   baseline example in the OpenUSD codebase. One comparison could use the
+   same two edits with each approach:
+
+   - **Move the prim.** Can a second tool still identify the installation
+     position and the physical unit after the namespace path changes?
+   - **Replace the unit.** Can the tool recover the same position ID and the
+     new unit ID, and report an unresolved passport if that unit has none?
+
+   Record which published conventions the receiving tool needs for each
+   lookup and whether it needs any exporter-specific mapping.
 
 5. **Draft a solution proposal.** Based on alignment from steps 2-4, draft a
    concrete proposal specifying the mechanism, its composition semantics,
