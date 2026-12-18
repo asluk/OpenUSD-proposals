@@ -163,6 +163,35 @@ them in `customData` (losing discoverability and interoperability), or using
 
 ### Why this matters now
 
+**Whose service history is on screen?** A technician opens a supplier's USD
+vehicle assembly after a battery replacement. At the vehicle, the technician
+could scan the installed pack's QR code to reach its *battery passport*, a
+digital record of the battery model and the individual pack, including data
+from its use. At a remote desk, the technician can select the pack in 3D.
+Both packs fit the same bay and can look identical. If the viewer uses the
+bay's path to retrieve the history, it can show the removed pack's charge
+cycles as if they belonged to the replacement.
+
+The handoff should let any receiving tool ask **“Which identifiers apply to
+this scene object?”** and discover zero, one or several answers, each with
+its scheme. A service viewer can use the installed pack's identifier to ask
+the passport provider for its record. A simulator could use a configuration
+identifier on the same object to find the thermal model for that pack.
+The proposed OpenUSD convention covers discovery on the composed scene.
+Each scheme governs the form, meaning and assignment of its identifiers.
+The service team updates the assembly when it installs a replacement, and
+the provider controls access to the records.
+
+This has a near-term consequence for teams delivering vehicle twins. From
+18 February 2027 the EU requires an individual passport for EV batteries
+entering its market or being put into service. Teams exchanging assemblies
+in USD need a repeatable way to connect a selection to the right record.
+Studios face a related handoff in the Authorship proposal: when a mesh
+arrives from a vendor, the receiving studio needs to know how it was made
+to assess AI disclosure. In each case the decision happens downstream,
+after the originating tool is out of the picture.
+[EU Batteries Regulation, Article 77](https://eur-lex.europa.eu/eli/reg/2023/1542/oj/eng#art_77) · [Authorship proposal #106](https://github.com/PixarAnimationStudios/OpenUSD-proposals/pull/106)
+
 Without a clear separation of concerns:
 
 1. **Data loss on ingest.** External identifiers that contain characters
@@ -504,6 +533,27 @@ The [Composable Bindings](https://aka.ms/ComposableBindings) whitepaper
 digital engineering loop: standardized source identifiers on prims would
 replace today's brittle, ad-hoc integration code with declarative
 telemetry-to-scene mappings.
+
+Two public examples exercise this pattern across tools:
+
+- In the **Omniverse Labs reference sample**, simulated machines publish
+  readings with the issuing system's IDs. The Kit viewer matches them to
+  objects in the USD scene. Console and 2D clients consume the same readings
+  and alarms. The source ID survives the change of presentation.
+  [Reference sample](https://github.com/NVIDIA-Omniverse/omniverse-labs/tree/main/samples/composable-bindings-reference-sample) · [USD scene](https://github.com/NVIDIA-Omniverse/omniverse-labs/blob/main/samples/composable-bindings-reference-sample/assets/production-line.usda)
+- **Michael Wagner's two-pump adaptation** exposes a distinction that matters
+  at service time. The building controls keep reporting for position P-101
+  after a replacement. The manufacturer's identifier on that scene object
+  now names unit SN-A1003. The passport reader looks up that unit and reports
+  it as unresolved. Quietly reusing the former unit's carbon footprint would
+  give a sustainability analyst a plausible number for the wrong pump.
+  [Two-pump sample](https://github.com/perfectproducts/two-pump-bindings) · [Passport walkthrough and replacement result](https://perfectproducts.github.io/openusd_studierstube/examples/two_pump_bindings/13-passport/)
+
+Wagner could reuse the Labs convention because both projects knew where to
+look. A team receiving a scene from a new supplier should be able to discover
+its identifiers without first writing a reader for that supplier's USD
+layout. It can then use a scheme it recognizes to look up a reading, a
+passport or a simulation model.
 
 ### Media and Entertainment (M&E)
 
@@ -1009,6 +1059,18 @@ within the USD ecosystem:
    manufacturing, product lifecycle, digital engineering, M&E, and other
    domains to ensure the framing is not inadvertently biased toward any
    single industry. Steps 2 and 3 can proceed in parallel.
+
+   **Proposed for IEDT IG endorsement.** Can a receiving tool discover the
+   source identifiers on a selected object and distinguish what each refers
+   to after a handoff? If the IG endorses this problem statement, record
+   that position and the two sample links on PR #105 for TAC consideration.
+   Evaluate both candidate mechanisms with the same assembly:
+
+   - Machine a part, re-parent it and move it to another assembly. A second
+     reader should still find the same unit's identifier and inspection history.
+   - Replace the unit in place. That reader should discover the replacement's
+     unit ID alongside the existing position ID. With no passport for the
+     replacement, it should report the missing record.
 
 4. **Evaluate and design the mechanism.** Based on the open questions,
    evaluate the two candidate approaches -- extending `assetInfo` with
